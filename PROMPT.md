@@ -32,7 +32,7 @@ KINDEra adalah Progressive Web App (PWA) eksekutif berstandar enterprise yang di
 4. **SPP & Iuran Tahunan** (`/finance`) - Monitoring SPP bulanan realtime dan Iuran Tahunan (sarana & pembangunan) dengan opsi Edit, Hapus, serta upload/link bukti transfer.
 5. **PPDB** (`/ppdb`) - Pipeline calon siswa baru, observasi, dan kuota penerimaan (50 kuota).
 6. **Supervisi** (`/supervisi`) - Jurnal dan catatan supervisi harian kepala sekolah (3 blok refleksi: Temuan, Keputusan, Tindak Lanjut).
-7. **History** (`/history`) - Audit trail aktivitas sistem dengan filter kategori dan range tanggal (model kalender & custom waktu).
+7. **History** (`/history`) - Rekapitulasi arsip agenda yang dapat dilihat berdasarkan filter bulan, dengan format tabel: No, Agenda, Status, dan Link File (notulen/dokumen pendukung), plus log audit sistem.
 8. **Laporan** (`/reports`) - Generator cetak PDF eksekutif pas 1 halaman A4 berstandar resmi (TANPA NIP).
 9. **Surat Otomatis** (`/surat-otomatis`) - Generator surat keterangan aktif, tagihan SPP, dan undangan wali murid.
 10. **Pengaturan** (`/settings`) - Pengaturan identitas sekolah, profil kepala sekolah (foto & TTD digital), integrasi Telegram Bot, aktivasi Webhook Vercel, dan PIN login.
@@ -248,6 +248,8 @@ create table if not exists agenda (
   kategori text default 'Supervisi', -- 'Supervisi', 'Rapat', 'Parenting', 'Yayasan', 'Dinas'
   keterangan text,
   status text default 'Terjadwal', -- 'Terjadwal', 'Selesai', 'Dibatalkan'
+  file_url text,
+  file_nama text,
   created_at timestamp with time zone default now()
 );
 

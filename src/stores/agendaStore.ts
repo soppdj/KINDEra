@@ -13,49 +13,119 @@ export interface AgendaItem {
   lokasi: string;
   status: AgendaStatus;
   keterangan?: string;
+  file_url?: string;
+  file_nama?: string;
   created_at?: string;
 }
 
 const DEFAULT_AGENDA: AgendaItem[] = [
   {
     id: 'ag-1',
-    judul: 'Supervisi Kelas Calistung & Area Bahasa',
-    tanggal: new Date().toISOString().split('T')[0],
+    judul: 'Supervisi Kelas Calistung & Area Bahasa Montessori',
+    tanggal: '2026-11-15',
     waktu: '08:30 - 09:30',
     kategori: 'Supervisi',
     lokasi: 'Ruang Kelas Calistung',
-    status: 'Akan Datang',
-    keterangan: 'Fokus observasi kesiapan fonik anak dan demonstrasi kartu huruf sandpaper.'
+    status: 'Selesai',
+    keterangan: 'Observasi Three-Period Lesson kartu sandpaper letters dan kesiapan fonik anak.',
+    file_url: 'https://images.unsplash.com/photo-1588072432836-e10032774350?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Dokumentasi-Supervisi-15Nov.pdf'
   },
   {
     id: 'ag-2',
-    judul: 'Wawancara & Observasi Mandiri Calon Siswa PPDB',
-    tanggal: new Date(Date.now() + 3600000 * 24).toISOString().split('T')[0],
+    judul: 'Wawancara & Observasi Mandiri Calon Siswa PPDB Gelombang 1',
+    tanggal: '2026-11-18',
     waktu: '10:00 - 11:30',
     kategori: 'PPDB',
     lokasi: 'Ruang Kepala Sekolah',
     status: 'Akan Datang',
-    keterangan: 'Observasi 2 calon murid bersama orang tua untuk TA 2026/2027.'
+    keterangan: 'Observasi 2 calon murid bersama wali murid untuk TA 2026/2027.',
+    file_url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Form-Observasi-PPDB.pdf'
   },
   {
     id: 'ag-3',
-    judul: 'Rapat Koordinasi Bulanan Yayasan',
-    tanggal: new Date(Date.now() + 3600000 * 24 * 3).toISOString().split('T')[0],
+    judul: 'Rapat Koordinasi Bulanan Pengurus Yayasan',
+    tanggal: '2026-11-20',
     waktu: '13:00 - 15:00',
     kategori: 'Yayasan',
     lokasi: 'Ruang Rapat Utama',
     status: 'Akan Datang',
-    keterangan: 'Pemaparan realisasi anggaran kas SPP, DSP, dan progres kuota PPDB.'
+    keterangan: 'Pemaparan realisasi kas SPP, DSP termin masuk, dan peremajaan aparatus Montessori.',
+    file_url: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Notulen-Rapat-Yayasan-Nov.pdf'
   },
   {
     id: 'ag-4',
     judul: 'Parenting & Sharing Session Montessori at Home',
-    tanggal: new Date(Date.now() + 3600000 * 24 * 6).toISOString().split('T')[0],
+    tanggal: '2026-11-25',
     waktu: '09:00 - 11:00',
     kategori: 'Wali Murid',
     lokasi: 'Aula TK Khoirur Rooziqiin',
     status: 'Akan Datang',
-    keterangan: 'Edukasi keselarasan kemandirian anak di sekolah dan di rumah.'
+    keterangan: 'Edukasi keselarasan kemandirian practical life anak di rumah dan sekolah.',
+    file_url: '',
+    file_nama: ''
+  },
+  {
+    id: 'ag-5',
+    judul: 'Supervisi Praktik Sensori & Matematika Golden Beads',
+    tanggal: '2026-10-14',
+    waktu: '08:00 - 09:30',
+    kategori: 'Supervisi',
+    lokasi: 'Kelas Primary A',
+    status: 'Selesai',
+    keterangan: 'Evaluasi pengenalan desimal konkret manik emas untuk anak usia 4-5 tahun.',
+    file_url: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Lembar-Evaluasi-Sensori-Okt.pdf'
+  },
+  {
+    id: 'ag-6',
+    judul: 'Rapat Evaluasi Triwulan Tenaga Pendidik & TU',
+    tanggal: '2026-10-28',
+    waktu: '13:30 - 15:30',
+    kategori: 'Akademik',
+    lokasi: 'Ruang Guru',
+    status: 'Selesai',
+    keterangan: 'Penyelarasan RPP mingguan dan laporan perkembangan capaian motorik anak.',
+    file_url: 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Notulen-Evaluasi-Guru-Okt.pdf'
+  },
+  {
+    id: 'ag-7',
+    judul: 'Kunjungan Edukatif & Outing Class Kebun Tanaman',
+    tanggal: '2026-09-16',
+    waktu: '07:30 - 11:30',
+    kategori: 'Akademik',
+    lokasi: 'Kebun Tanaman Herbal Lembang',
+    status: 'Selesai',
+    keterangan: 'Kegiatan luar kelas pengenalan botani dan cinta alam sesuai kurikulum fitrah.',
+    file_url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Dokumentasi-Outing-Sep.pdf'
+  },
+  {
+    id: 'ag-8',
+    judul: 'Supervisi Fasilitas Sarpras & Kebersihan Sentra Bermain',
+    tanggal: '2026-08-12',
+    waktu: '09:00 - 10:30',
+    kategori: 'Supervisi',
+    lokasi: 'Area Playground Outdoor',
+    status: 'Selesai',
+    keterangan: 'Pemeriksaan keamanan matras rumput sintetis dan perbaikan perosotan kayu.',
+    file_url: 'https://images.unsplash.com/photo-1562774053-701939374585?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Berita-Acara-Sarpras-Agu.pdf'
+  },
+  {
+    id: 'ag-9',
+    judul: 'Orientasi & Masa Adaptasi Murid Baru TA 2026/2027',
+    tanggal: '2026-07-15',
+    waktu: '08:00 - 10:00',
+    kategori: 'Akademik',
+    lokasi: 'Aula Sekolah',
+    status: 'Selesai',
+    keterangan: 'Pengenalan lingkungan sekolah, guru pendamping, dan aparatus dasar.',
+    file_url: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?w=800&auto=format&fit=crop&q=80',
+    file_nama: 'Laporan-Orientasi-Juli.pdf'
   }
 ];
 
@@ -114,6 +184,14 @@ export const useAgendaStore = defineStore('agenda', () => {
     }
   }
 
+  function updateAgenda(id: string, updates: Partial<AgendaItem>) {
+    const idx = agendaList.value.findIndex(a => a.id === id);
+    if (idx !== -1) {
+      agendaList.value[idx] = { ...agendaList.value[idx], ...updates };
+      saveToCache();
+    }
+  }
+
   function deleteAgenda(id: string) {
     agendaList.value = agendaList.value.filter(a => a.id !== id);
     saveToCache();
@@ -127,6 +205,7 @@ export const useAgendaStore = defineStore('agenda', () => {
     todayCount,
     loadAgenda,
     addAgenda,
+    updateAgenda,
     toggleStatus,
     deleteAgenda
   };

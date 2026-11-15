@@ -126,6 +126,8 @@ create table if not exists agenda (
   kategori text default 'Supervisi', -- 'Supervisi', 'Rapat', 'Parenting', 'Yayasan', 'Dinas'
   keterangan text,
   status text default 'Terjadwal', -- 'Terjadwal', 'Selesai', 'Dibatalkan'
+  file_url text,
+  file_nama text,
   created_at timestamp with time zone default now()
 );
 
