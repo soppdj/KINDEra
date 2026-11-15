@@ -1,0 +1,19 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="kindera-emerald-grad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="50%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="kindera-gold-grad" x1="20" y1="20" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="92" height="92" rx="26" fill="url(#kindera-emerald-grad)" />
+  <rect x="10" y="10" width="80" height="80" rx="20" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.5" />
+  <path d="M32 26V74" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+  <path d="M32 50L65 27" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+  <path d="M44 41L68 73" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+  <circle cx="73" cy="26" r="7.5" fill="url(#kindera-gold-grad)" stroke="#ffffff" stroke-width="2" />
+</svg>
