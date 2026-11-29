@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { supabase, isDemoMode } from '@/lib/supabase';
+import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
 
 export interface SchoolSettings {
   nama_sekolah: string;
@@ -52,7 +52,7 @@ export const useSettingsStore = defineStore('settings', () => {
     isLoading.value = true;
     try {
       const { data, error } = await supabase
-        .from('settings_sekolah')
+        .from(getTableName('settings_sekolah'))
         .select('*')
         .limit(1)
         .maybeSingle();
@@ -91,7 +91,7 @@ export const useSettingsStore = defineStore('settings', () => {
     if (!isDemoMode) {
       try {
         await supabase
-          .from('settings_sekolah')
+          .from(getTableName('settings_sekolah'))
           .upsert({
             ...settings.value,
             updated_at: new Date().toISOString()

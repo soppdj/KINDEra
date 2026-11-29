@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { supabase, isDemoMode } from '@/lib/supabase';
+import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
 
 export interface SppRecord {
   id: string;
@@ -154,9 +154,9 @@ export const useFinanceStore = defineStore('finance', () => {
     isLoading.value = true;
     try {
       const [resSpp, resPos, resTerm] = await Promise.all([
-        supabase.from('iuran_bulanan').select('*').order('created_at', { ascending: false }),
-        supabase.from('iuran_tahunan_pos').select('*'),
-        supabase.from('iuran_tahunan_termin').select('*').order('tanggal_bayar', { ascending: false })
+        supabase.from(getTableName('iuran_bulanan')).select('*').order('created_at', { ascending: false }),
+        supabase.from(getTableName('iuran_tahunan_pos')).select('*'),
+        supabase.from(getTableName('iuran_tahunan_termin')).select('*').order('tanggal_bayar', { ascending: false })
       ]);
 
       if (resSpp.data && resSpp.data.length > 0) sppList.value = resSpp.data;
@@ -216,7 +216,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
     if (!isDemoMode) {
       try {
-        await supabase.from('iuran_bulanan').insert([newRecord]);
+        await supabase.from(getTableName('iuran_bulanan')).insert([newRecord]);
       } catch (e) {
         console.error(e);
       }
@@ -235,7 +235,7 @@ export const useFinanceStore = defineStore('finance', () => {
 
     if (!isDemoMode) {
       try {
-        await supabase.from('iuran_tahunan_termin').insert([newTermin]);
+        await supabase.from(getTableName('iuran_tahunan_termin')).insert([newTermin]);
       } catch (e) {
         console.error(e);
       }
@@ -250,7 +250,7 @@ export const useFinanceStore = defineStore('finance', () => {
       saveToCache();
       if (!isDemoMode) {
         try {
-          await supabase.from('iuran_bulanan').update(updates).eq('id', id);
+          await supabase.from(getTableName('iuran_bulanan')).update(updates).eq('id', id);
         } catch (e) {
           console.error(e);
         }
@@ -263,7 +263,7 @@ export const useFinanceStore = defineStore('finance', () => {
     saveToCache();
     if (!isDemoMode) {
       try {
-        await supabase.from('iuran_bulanan').delete().eq('id', id);
+        await supabase.from(getTableName('iuran_bulanan')).delete().eq('id', id);
       } catch (e) {
         console.error(e);
       }
@@ -277,7 +277,7 @@ export const useFinanceStore = defineStore('finance', () => {
       saveToCache();
       if (!isDemoMode) {
         try {
-          await supabase.from('iuran_tahunan_termin').update(updates).eq('id', id);
+          await supabase.from(getTableName('iuran_tahunan_termin')).update(updates).eq('id', id);
         } catch (e) {
           console.error(e);
         }
@@ -290,7 +290,7 @@ export const useFinanceStore = defineStore('finance', () => {
     saveToCache();
     if (!isDemoMode) {
       try {
-        await supabase.from('iuran_tahunan_termin').delete().eq('id', id);
+        await supabase.from(getTableName('iuran_tahunan_termin')).delete().eq('id', id);
       } catch (e) {
         console.error(e);
       }
@@ -304,7 +304,7 @@ export const useFinanceStore = defineStore('finance', () => {
       saveToCache();
       if (!isDemoMode) {
         try {
-          await supabase.from('iuran_tahunan_pos').update(updates).eq('id', id);
+          await supabase.from(getTableName('iuran_tahunan_pos')).update(updates).eq('id', id);
         } catch (e) {
           console.error(e);
         }

@@ -89,7 +89,7 @@
 import { ref, computed } from 'vue';
 import * as XLSX from 'xlsx';
 import { X, Download, FileSpreadsheet } from 'lucide-vue-next';
-import { supabase, isDemoMode } from '@/lib/supabase';
+import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
 import { useStudentStore } from '@/stores/studentStore';
 import { useFinanceStore } from '@/stores/financeStore';
 
@@ -165,7 +165,10 @@ async function processExcelFile(file: File) {
 
       if (!isDemoMode) {
         console.log('Starting Supabase bulk import...');
-        const { data: siswaData, error: errSiswa } = await supabase.from('siswa').insert({
+        const tableName = getTableName('siswa');
+        const posTableName = getTableName('iuran_tahunan_pos');
+        
+        const { data: siswaData, error: errSiswa } = await supabase.from(tableName).insert({
           nis: nis,
           nama_lengkap: namaLengkap,
           nama_panggilan: namaPanggilan,
@@ -175,18 +178,18 @@ async function processExcelFile(file: File) {
         }).select('id').single();
 
         if (errSiswa) {
-          console.error('Error inserting student:', errSiswa);
+          console.error(`Error inserting student to ${tableName}:`, errSiswa);
           throw new Error(`Gagal insert siswa ${namaLengkap}: ${errSiswa.message}`);
         }
 
         if (siswaData && targetTahunan > 0) {
-          const { error: errPos } = await supabase.from('iuran_tahunan_pos').insert({
+          const { error: errPos } = await supabase.from(posTableName).insert({
             siswa_id: siswaData.id,
             nama_pos: 'DSP & Sarana Montessori',
             tahun_ajaran: '2026/2027',
             target_nominal: targetTahunan
           });
-          if (errPos) console.error('Error inserting pos:', errPos);
+          if (errPos) console.error(`Error inserting pos to ${posTableName}:`, errPos);
         }
       } else {
         // Demo store fallback

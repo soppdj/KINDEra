@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { supabase, isDemoMode } from '@/lib/supabase';
+import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
 
 export type JournalKategori = 'Manajerial' | 'Supervisi Guru / Montessori' | 'Kesiswaan' | 'Sarpras & APE';
 
@@ -67,7 +67,7 @@ export const useJournalStore = defineStore('journal', () => {
     isLoading.value = true;
     try {
       const { data, error } = await supabase
-        .from('jurnal_harian')
+        .from(getTableName('jurnal_harian'))
         .select('*')
         .order('tanggal', { ascending: false });
 
@@ -97,7 +97,7 @@ export const useJournalStore = defineStore('journal', () => {
 
     if (!isDemoMode) {
       try {
-        await supabase.from('jurnal_harian').insert([created]);
+        await supabase.from(getTableName('jurnal_harian')).insert([created]);
       } catch (e) {
         console.error(e);
       }
@@ -111,7 +111,7 @@ export const useJournalStore = defineStore('journal', () => {
 
     if (!isDemoMode) {
       try {
-        await supabase.from('jurnal_harian').delete().eq('id', id);
+        await supabase.from(getTableName('jurnal_harian')).delete().eq('id', id);
       } catch (e) {
         console.error(e);
       }

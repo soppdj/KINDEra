@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { supabase, isDemoMode } from '@/lib/supabase';
+import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
 
 export interface Siswa {
   id: string;
@@ -118,7 +118,7 @@ export const useStudentStore = defineStore('student', () => {
     isLoading.value = true;
     try {
       const { data, error } = await supabase
-        .from('siswa')
+        .from(getTableName('siswa'))
         .select('*')
         .order('nama_lengkap', { ascending: true });
 
@@ -166,7 +166,7 @@ export const useStudentStore = defineStore('student', () => {
 
     if (!isDemoMode) {
       try {
-        await supabase.from('siswa').insert([created]);
+        await supabase.from(getTableName('siswa')).insert([created]);
       } catch (e) {
         console.error(e);
       }
@@ -185,7 +185,7 @@ export const useStudentStore = defineStore('student', () => {
 
       if (!isDemoMode) {
         try {
-          await supabase.from('siswa').update(updates).eq('id', id);
+          await supabase.from(getTableName('siswa')).update(updates).eq('id', id);
         } catch (e) {
           console.error(e);
         }

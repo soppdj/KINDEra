@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { supabase, isDemoMode } from '@/lib/supabase';
+import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
 
 export type StagePpdb = 'inquiry' | 'formulir' | 'observasi' | 'diterima' | 'daftar_ulang';
 
@@ -105,7 +105,7 @@ export const usePpdbStore = defineStore('ppdb', () => {
     isLoading.value = true;
     try {
       const { data, error } = await supabase
-        .from('calon_siswa_ppdb')
+        .from(getTableName('calon_siswa_ppdb'))
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -153,7 +153,7 @@ export const usePpdbStore = defineStore('ppdb', () => {
 
     if (!isDemoMode) {
       try {
-        await supabase.from('calon_siswa_ppdb').insert([newApp]);
+        await supabase.from(getTableName('calon_siswa_ppdb')).insert([newApp]);
       } catch (e) {
         console.error(e);
       }
@@ -169,7 +169,7 @@ export const usePpdbStore = defineStore('ppdb', () => {
 
       if (!isDemoMode) {
         try {
-          await supabase.from('calon_siswa_ppdb').update({ status_tahap: newStatus }).eq('id', id);
+          await supabase.from(getTableName('calon_siswa_ppdb')).update({ status_tahap: newStatus }).eq('id', id);
         } catch (e) {
           console.error(e);
         }
