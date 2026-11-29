@@ -7,4 +7,9 @@ export const isDemoMode = !import.meta.env.VITE_SUPABASE_URL || import.meta.env.
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+const TABLE_PREFIX = import.meta.env.VITE_TABLE_PREFIX || 'kindera_';
+export function getTableName(name: string) {
+  return `${TABLE_PREFIX}${name}`;
+}
+
 export default supabase;
