@@ -164,6 +164,7 @@ async function processExcelFile(file: File) {
       const targetTahunan = parseFloat(row['Target Iuran Tahunan'] || row['target_iuran_tahunan'] || '0');
 
       if (!isDemoMode) {
+        console.log('Starting Supabase bulk import...');
         const { data: siswaData, error: errSiswa } = await supabase.from('siswa').insert({
           nis: nis,
           nama_lengkap: namaLengkap,
@@ -171,15 +172,21 @@ async function processExcelFile(file: File) {
           kelas: kelas,
           nama_wali: namaWali,
           kontak_wali: kontakWali
-        }).select().single();
+        }).select('id').single();
 
-        if (!errSiswa && siswaData && targetTahunan > 0) {
-          await supabase.from('iuran_tahunan_pos').insert({
+        if (errSiswa) {
+          console.error('Error inserting student:', errSiswa);
+          throw new Error(`Gagal insert siswa ${namaLengkap}: ${errSiswa.message}`);
+        }
+
+        if (siswaData && targetTahunan > 0) {
+          const { error: errPos } = await supabase.from('iuran_tahunan_pos').insert({
             siswa_id: siswaData.id,
             nama_pos: 'DSP & Sarana Montessori',
             tahun_ajaran: '2026/2027',
             target_nominal: targetTahunan
           });
+          if (errPos) console.error('Error inserting pos:', errPos);
         }
       } else {
         // Demo store fallback
