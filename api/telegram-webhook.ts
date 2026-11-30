@@ -8,6 +8,11 @@ const supabase = createClient(
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 const ALLOWED_CHAT_ID = process.env.ALLOWED_HEADMASTER_CHAT_ID || '';
+const TABLE_PREFIX = process.env.VITE_TABLE_PREFIX || process.env.TABLE_PREFIX || 'kindera_';
+
+function getTableName(name: string) {
+  return `${TABLE_PREFIX}${name}`;
+}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
@@ -38,7 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // Fuzzy match: cari berdasarkan nama panggilan atau nama lengkap
     const { data: students } = await supabase
-      .from('siswa')
+      .from(getTableName('siswa'))
       .select('id, nama_lengkap, nama_panggilan, kelas')
       .or(`nama_panggilan.ilike.%${namaKeyword}%,nama_lengkap.ilike.%${namaKeyword}%`)
       .limit(1);
@@ -57,7 +62,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     // 1. Cabang Input SPP
     if (cmd.toLowerCase().includes('spp')) {
-      await supabase.from('iuran_bulanan').insert({
+      await supabase.from(getTableName('iuran_bulanan')).insert({
         siswa_id: targetSiswa.id,
         bulan: param2,
         tahun: new Date().getFullYear(),
@@ -79,7 +84,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const terminKe = parseInt(param2.replace(/[^0-9]/g, ''), 10) || 1;
 
       const { data: pos } = await supabase
-        .from('iuran_tahunan_pos')
+        .from(getTableName('iuran_tahunan_pos'))
         .select('id, target_nominal')
         .eq('siswa_id', targetSiswa.id)
         .limit(1)
@@ -90,7 +95,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).send('OK');
       }
 
-      await supabase.from('iuran_tahunan_termin').insert({
+      await supabase.from(getTableName('iuran_tahunan_termin')).insert({
         pos_id: pos.id,
         termin_ke: terminKe,
         nominal: nominal,
@@ -98,7 +103,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
 
       const { data: allTermin } = await supabase
-        .from('iuran_tahunan_termin')
+        .from(getTableName('iuran_tahunan_termin'))
         .select('nominal')
         .eq('pos_id', pos.id);
 

@@ -20,22 +20,12 @@
               {{ (student.nama_panggilan || student.nama_lengkap || '?').slice(0, 2).toUpperCase() }}
             </div>
             <div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  {{ student.kelas }}
-                </span>
-                <span 
-                  v-if="student.status_inklusif && student.status_inklusif.toLowerCase().includes('ya')" 
-                  class="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
-                >
-                  {{ student.status_inklusif }}
-                </span>
-              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                {{ student.kelas }}
+              </span>
               <h3 class="text-base font-bold text-slate-900 mt-0.5">{{ student.nama_lengkap }}</h3>
               <p class="text-xs text-slate-500 font-mono">
                 NIS: {{ student.nis || '-' }}
-                <span v-if="student.nisn"> • NISN: {{ student.nisn }}</span>
-                <span v-if="student.jenis_kelamin"> • {{ student.jenis_kelamin }}</span>
               </p>
             </div>
           </div>
@@ -47,9 +37,9 @@
 
         <!-- Drawer Body -->
         <div class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
-          <!-- Guardian Contact & Student Metadata Card -->
+          <!-- Guardian Contact Card -->
           <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
-            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Informasi Orang Tua / Wali & Status</h4>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Informasi Orang Tua / Wali</h4>
             <div class="flex items-center justify-between">
               <span class="text-slate-600">Nama Wali:</span>
               <span class="font-bold text-slate-800">{{ student.nama_wali || '-' }}</span>
@@ -65,14 +55,6 @@
                 <Phone class="w-3.5 h-3.5" /> {{ student.kontak_wali }}
               </a>
               <span v-else class="text-slate-400">-</span>
-            </div>
-            <div class="flex items-center justify-between pt-1 border-t border-slate-100">
-              <span class="text-slate-600">Status Inklusif:</span>
-              <span class="font-semibold text-slate-800">{{ student.status_inklusif || 'Tidak' }}</span>
-            </div>
-            <div class="flex items-center justify-between pt-1 border-t border-slate-100">
-              <span class="text-slate-600">Kategori Biaya:</span>
-              <span class="font-semibold text-slate-800">{{ student.kategori_biaya || 'Reguler' }}</span>
             </div>
           </div>
 

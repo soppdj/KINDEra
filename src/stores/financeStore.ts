@@ -43,90 +43,17 @@ const currentMonthIndex = new Date().getMonth();
 const currentMonthName = BULAN_LIST[currentMonthIndex];
 const currentYear = new Date().getFullYear();
 
-const DEFAULT_SPP: SppRecord[] = [
-  {
-    id: 'spp-1',
-    siswa_id: 's-001',
-    bulan: currentMonthName,
-    tahun: currentYear,
-    nominal: 450000,
-    status: 'lunas',
-    bukti_bayar_url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&auto=format&fit=crop&q=80',
-    metode_input: 'telegram',
-    created_at: new Date(Date.now() - 3600000 * 2).toISOString()
-  },
-  {
-    id: 'spp-2',
-    siswa_id: 's-002',
-    bulan: currentMonthName,
-    tahun: currentYear,
-    nominal: 450000,
-    status: 'lunas',
-    bukti_bayar_url: '',
-    metode_input: 'web',
-    created_at: new Date(Date.now() - 3600000 * 12).toISOString()
-  },
-  {
-    id: 'spp-3',
-    siswa_id: 's-003',
-    bulan: currentMonthName,
-    tahun: currentYear,
-    nominal: 450000,
-    status: 'lunas',
-    bukti_bayar_url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&auto=format&fit=crop&q=80',
-    metode_input: 'telegram',
-    created_at: new Date(Date.now() - 3600000 * 24).toISOString()
-  },
-  {
-    id: 'spp-4',
-    siswa_id: 's-004',
-    bulan: currentMonthName,
-    tahun: currentYear,
-    nominal: 450000,
-    status: 'lunas',
-    bukti_bayar_url: '',
-    metode_input: 'web',
-    created_at: new Date(Date.now() - 3600000 * 36).toISOString()
-  },
-  {
-    id: 'spp-5',
-    siswa_id: 's-005',
-    bulan: currentMonthName,
-    tahun: currentYear,
-    nominal: 450000,
-    status: 'lunas',
-    bukti_bayar_url: '',
-    metode_input: 'telegram',
-    created_at: new Date(Date.now() - 3600000 * 48).toISOString()
-  },
-  {
-    id: 'spp-6',
-    siswa_id: 's-001',
-    bulan: 'Juli',
-    tahun: 2026,
-    nominal: 450000,
-    status: 'lunas',
-    bukti_bayar_url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&auto=format&fit=crop&q=80',
-    metode_input: 'telegram',
-    created_at: '2026-07-05T08:00:00Z'
-  }
-];
+const DEFAULT_SPP: SppRecord[] = [];
+const DEFAULT_POS: TahunanPos[] = [];
+const DEFAULT_TERMIN: TahunanTermin[] = [];
 
-const DEFAULT_POS: TahunanPos[] = [
-  { id: 'pos-1', siswa_id: 's-001', nama_pos: 'DSP & Sarana Montessori', tahun_ajaran: '2026/2027', target_nominal: 6000000 },
-  { id: 'pos-2', siswa_id: 's-002', nama_pos: 'DSP & Sarana Montessori', tahun_ajaran: '2026/2027', target_nominal: 6000000 },
-  { id: 'pos-3', siswa_id: 's-003', nama_pos: 'DSP & Sarana Montessori', tahun_ajaran: '2026/2027', target_nominal: 5500000 },
-  { id: 'pos-4', siswa_id: 's-004', nama_pos: 'DSP & Sarana Montessori', tahun_ajaran: '2026/2027', target_nominal: 6000000 },
-  { id: 'pos-5', siswa_id: 's-005', nama_pos: 'DSP & Sarana Montessori', tahun_ajaran: '2026/2027', target_nominal: 6000000 }
-];
+const TEMPLATE_FINANCE_IDS = new Set([
+  'spp-1', 'spp-2', 'spp-3', 'spp-4', 'spp-5', 'spp-6',
+  'pos-1', 'pos-2', 'pos-3', 'pos-4', 'pos-5',
+  'term-1', 'term-2', 'term-3', 'term-4', 'term-5'
+]);
 
-const DEFAULT_TERMIN: TahunanTermin[] = [
-  { id: 'term-1', pos_id: 'pos-1', termin_ke: 1, nominal: 2000000, tanggal_bayar: '2026-07-05', catatan: 'Pembayaran DP daftar ulang' },
-  { id: 'term-2', pos_id: 'pos-1', termin_ke: 2, nominal: 2000000, tanggal_bayar: '2026-08-10', catatan: 'Cicilan ke-2 via transfer Bank Muamalat' },
-  { id: 'term-3', pos_id: 'pos-2', termin_ke: 1, nominal: 3000000, tanggal_bayar: '2026-07-06', catatan: 'Termin pertama 50%' },
-  { id: 'term-4', pos_id: 'pos-3', termin_ke: 1, nominal: 2500000, tanggal_bayar: '2026-07-08', catatan: 'Termin pertama masuk' },
-  { id: 'term-5', pos_id: 'pos-4', termin_ke: 1, nominal: 6000000, tanggal_bayar: '2026-07-02', catatan: 'Pelunasan lunas di muka' }
-];
+const TEMPLATE_STUDENT_IDS = new Set(['s-001', 's-002', 's-003', 's-004', 's-005', 's-006']);
 
 export const useFinanceStore = defineStore('finance', () => {
   const sppList = ref<SppRecord[]>([]);
@@ -143,9 +70,29 @@ export const useFinanceStore = defineStore('finance', () => {
     const cachedPos = localStorage.getItem('kindera_pos');
     const cachedTerm = localStorage.getItem('kindera_termin');
 
-    sppList.value = cachedSpp ? JSON.parse(cachedSpp) : [...DEFAULT_SPP];
-    posList.value = cachedPos ? JSON.parse(cachedPos) : [...DEFAULT_POS];
-    terminList.value = cachedTerm ? JSON.parse(cachedTerm) : [...DEFAULT_TERMIN];
+    try {
+      sppList.value = cachedSpp
+        ? (JSON.parse(cachedSpp) as SppRecord[]).filter(s => !TEMPLATE_FINANCE_IDS.has(s.id) && !TEMPLATE_STUDENT_IDS.has(s.siswa_id))
+        : [...DEFAULT_SPP];
+    } catch {
+      sppList.value = [];
+    }
+
+    try {
+      posList.value = cachedPos
+        ? (JSON.parse(cachedPos) as TahunanPos[]).filter(p => !TEMPLATE_FINANCE_IDS.has(p.id) && !TEMPLATE_STUDENT_IDS.has(p.siswa_id))
+        : [...DEFAULT_POS];
+    } catch {
+      posList.value = [];
+    }
+
+    try {
+      terminList.value = cachedTerm
+        ? (JSON.parse(cachedTerm) as TahunanTermin[]).filter(t => !TEMPLATE_FINANCE_IDS.has(t.id) && !TEMPLATE_FINANCE_IDS.has(t.pos_id))
+        : [...DEFAULT_TERMIN];
+    } catch {
+      terminList.value = [];
+    }
 
     saveToCache();
 
@@ -159,9 +106,9 @@ export const useFinanceStore = defineStore('finance', () => {
         supabase.from(getTableName('iuran_tahunan_termin')).select('*').order('tanggal_bayar', { ascending: false })
       ]);
 
-      if (resSpp.data && resSpp.data.length > 0) sppList.value = resSpp.data;
-      if (resPos.data && resPos.data.length > 0) posList.value = resPos.data;
-      if (resTerm.data && resTerm.data.length > 0) terminList.value = resTerm.data;
+      if (!resSpp.error && resSpp.data) sppList.value = resSpp.data;
+      if (!resPos.error && resPos.data) posList.value = resPos.data;
+      if (!resTerm.error && resTerm.data) terminList.value = resTerm.data;
       saveToCache();
     } catch (err) {
       console.warn('Using cached finance data:', err);
@@ -206,6 +153,22 @@ export const useFinanceStore = defineStore('finance', () => {
   });
 
   async function addSppRecord(record: Omit<SppRecord, 'id' | 'created_at'>) {
+    if (!isDemoMode) {
+      const { data, error } = await supabase
+        .from(getTableName('iuran_bulanan'))
+        .insert([record])
+        .select()
+        .single();
+      if (error) {
+        console.error('Gagal menyimpan SPP ke Supabase:', error);
+        throw new Error(error.message);
+      }
+      const inserted = data as SppRecord;
+      sppList.value.unshift(inserted);
+      saveToCache();
+      return inserted;
+    }
+
     const newRecord: SppRecord = {
       ...record,
       id: 'spp-' + Date.now(),
@@ -213,18 +176,26 @@ export const useFinanceStore = defineStore('finance', () => {
     };
     sppList.value.unshift(newRecord);
     saveToCache();
-
-    if (!isDemoMode) {
-      try {
-        await supabase.from(getTableName('iuran_bulanan')).insert([newRecord]);
-      } catch (e) {
-        console.error(e);
-      }
-    }
     return newRecord;
   }
 
   async function addTahunanTermin(termin: Omit<TahunanTermin, 'id' | 'created_at'>) {
+    if (!isDemoMode) {
+      const { data, error } = await supabase
+        .from(getTableName('iuran_tahunan_termin'))
+        .insert([termin])
+        .select()
+        .single();
+      if (error) {
+        console.error('Gagal menyimpan termin ke Supabase:', error);
+        throw new Error(error.message);
+      }
+      const inserted = data as TahunanTermin;
+      terminList.value.unshift(inserted);
+      saveToCache();
+      return inserted;
+    }
+
     const newTermin: TahunanTermin = {
       ...termin,
       id: 'term-' + Date.now(),
@@ -232,14 +203,6 @@ export const useFinanceStore = defineStore('finance', () => {
     };
     terminList.value.unshift(newTermin);
     saveToCache();
-
-    if (!isDemoMode) {
-      try {
-        await supabase.from(getTableName('iuran_tahunan_termin')).insert([newTermin]);
-      } catch (e) {
-        console.error(e);
-      }
-    }
     return newTermin;
   }
 

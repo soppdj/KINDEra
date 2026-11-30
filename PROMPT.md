@@ -160,26 +160,22 @@ create table if not exists kindera_settings_sekolah (
 create table if not exists kindera_siswa (
   id uuid primary key default uuid_generate_v4(),
   nis text,
-  nisn text,
   nama_lengkap text not null,
   nama_panggilan text not null,
-  kelas text not null,
-  jenis_kelamin text,
+  kelas text not null, -- 'Calistung', 'Montessori Class', 'Primary A', 'Primary B'
   foto_url text,
   nama_wali text,
   kontak_wali text,
   status text default 'aktif',
-  status_inklusif text default 'Tidak',
-  kategori_biaya text default 'Reguler',
   catatan_khusus text,
   created_at timestamp with time zone default now()
 );
 
 alter table kindera_siswa drop constraint if exists kindera_siswa_nis_key;
-alter table kindera_siswa add column if not exists nisn text;
-alter table kindera_siswa add column if not exists jenis_kelamin text;
-alter table kindera_siswa add column if not exists status_inklusif text default 'Tidak';
-alter table kindera_siswa add column if not exists kategori_biaya text default 'Reguler';
+alter table kindera_siswa drop column if exists nisn;
+alter table kindera_siswa drop column if exists jenis_kelamin;
+alter table kindera_siswa drop column if exists status_inklusif;
+alter table kindera_siswa drop column if exists kategori_biaya;
 
 create unique index if not exists idx_kindera_siswa_nis_unique
   on kindera_siswa (nis)

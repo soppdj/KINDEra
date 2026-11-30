@@ -25,14 +25,12 @@
         <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-2">
           <p class="font-semibold text-slate-800">Format kolom spreadsheet yang terbaca otomatis:</p>
           <div class="flex flex-wrap gap-1 font-mono text-[10px]">
-            <span class="px-1.5 py-0.5 bg-white border rounded">NIS / NISN</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Siswa / Nama Lengkap</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">NIS</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Lengkap</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Panggilan</span>
             <span class="px-1.5 py-0.5 bg-white border rounded">Kelas</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Jenis Kelamin</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Orang Tua / Wali</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Kontak WhatsApp</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Status Inklusif</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Kategori Biaya</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Wali</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Kontak Wali</span>
             <span class="px-1.5 py-0.5 bg-white border rounded">Target Iuran Tahunan</span>
           </div>
           <button 
@@ -40,9 +38,22 @@
             type="button" 
             class="mt-1 text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-1 underline text-[11px]"
           >
-            <Download class="w-3.5 h-3.5" /> Unduh Contoh File Excel (.xlsx)
+            <Download class="w-3.5 h-3.5" /> Unduh Template Excel (.xlsx)
           </button>
         </div>
+
+        <!-- Replace Option -->
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer hover:bg-slate-50 transition-colors">
+          <input 
+            v-model="replaceExisting" 
+            type="checkbox" 
+            class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+          />
+          <div class="text-xs">
+            <span class="font-semibold text-slate-800 block">Ganti seluruh data siswa sebelumnya</span>
+            <span class="text-[11px] text-slate-500">Hapus data siswa yang lama lalu muat hanya siswa dari file ini agar tidak terjadi duplikasi.</span>
+          </div>
+        </label>
 
         <!-- Upload Zone -->
         <div 
@@ -117,6 +128,7 @@ const isOpen = computed({
 
 const isDragging = ref(false);
 const isImporting = ref(false);
+const replaceExisting = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const statusMsg = ref('');
 const isSuccess = ref(true);
@@ -144,7 +156,6 @@ function handleFileChange(e: Event) {
   target.value = '';
 }
 
-/** Normalize spreadsheet row keys to trimmed lowercase single-spaced keys. */
 function normalizeRow(rawRow: Record<string, any>): Record<string, any> {
   const normalized: Record<string, any> = {};
   for (const [key, value] of Object.entries(rawRow)) {
@@ -154,7 +165,6 @@ function normalizeRow(rawRow: Record<string, any>): Record<string, any> {
   return normalized;
 }
 
-/** Pick the first non-empty field matching candidate column aliases. */
 function pickField(row: Record<string, any>, aliases: string[]): string {
   for (const alias of aliases) {
     const val = row[alias];
@@ -186,7 +196,6 @@ async function readSpreadsheetRows(file: File): Promise<Record<string, any>[]> {
 
   if (isCsv) {
     let text = await file.text();
-    // Strip UTF-8 BOM if present
     text = text.replace(/^\uFEFF/, '');
     const firstLine = text.split(/\r?\n/)[0] || '';
     const delimiter = firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',';
@@ -216,7 +225,9 @@ async function processExcelFile(file: File) {
     }
 
     const usedNis = new Set(
-      studentStore.students.map(s => (s.nis || '').trim()).filter(n => n && n !== '0')
+      replaceExisting.value
+        ? []
+        : studentStore.students.map(s => (s.nis || '').trim()).filter(n => n && n !== '0')
     );
 
     const payloads: NewSiswaPayload[] = [];
@@ -224,67 +235,34 @@ async function processExcelFile(file: File) {
 
     for (const rawRow of rawRows) {
       const row = normalizeRow(rawRow);
-      const namaLengkap = pickField(row, [
-        'nama lengkap',
-        'nama siswa',
-        'nama murid',
-        'nama',
-        'student name'
-      ]);
+      const namaLengkap = pickField(row, ['nama lengkap', 'nama siswa', 'nama']);
       if (!namaLengkap) continue;
 
-      const rawNis = cleanZeroOrEmpty(pickField(row, ['nis', 'no induk', 'nomor induk']));
+      const rawNis = cleanZeroOrEmpty(pickField(row, ['nis']));
       let nisValue: string | null = null;
       if (rawNis && !usedNis.has(rawNis)) {
         nisValue = rawNis;
         usedNis.add(rawNis);
       }
 
-      const rawNisn = cleanZeroOrEmpty(pickField(row, ['nisn']));
-      const explicitNick = pickField(row, ['nama panggilan', 'panggilan', 'nickname']);
+      const explicitNick = pickField(row, ['nama panggilan', 'panggilan']);
       const namaPanggilan = deriveNickname(namaLengkap, explicitNick);
-      const kelas = pickField(row, ['kelas', 'class', 'rombel']) || 'Primary A';
-      const jenisKelamin = pickField(row, ['jenis kelamin', 'jk', 'gender', 'l/p']);
-      const namaWali = cleanZeroOrEmpty(pickField(row, [
-        'nama wali',
-        'nama orang tua',
-        'orang tua',
-        'wali murid',
-        'wali'
-      ]));
-      const kontakWali = cleanZeroOrEmpty(pickField(row, [
-        'kontak wali',
-        'kontak whatsapp',
-        'whatsapp',
-        'no wa',
-        'no hp',
-        'telepon',
-        'kontak'
-      ]));
-      const statusInklusif = pickField(row, ['status inklusif', 'inklusif']) || 'Tidak';
-      const kategoriBiaya = pickField(row, ['kategori biaya', 'kategori']) || 'Reguler';
-      const catatan = pickField(row, ['catatan khusus', 'catatan', 'keterangan']);
+      const kelas = pickField(row, ['kelas']) || 'Primary A';
+      const namaWali = cleanZeroOrEmpty(pickField(row, ['nama wali', 'nama orang tua', 'wali']));
+      const kontakWali = cleanZeroOrEmpty(pickField(row, ['kontak wali', 'kontak whatsapp', 'whatsapp', 'no wa']));
+      const catatan = pickField(row, ['catatan khusus', 'catatan']);
 
-      const targetStr = pickField(row, [
-        'target iuran tahunan',
-        'target tahunan',
-        'iuran tahunan',
-        'dsp'
-      ]).replace(/[^0-9.]/g, '');
+      const targetStr = pickField(row, ['target iuran tahunan', 'target tahunan']).replace(/[^0-9.]/g, '');
       const targetTahunan = targetStr ? parseFloat(targetStr) : 0;
 
       payloads.push({
         nis: nisValue,
-        nisn: rawNisn || null,
         nama_lengkap: namaLengkap,
         nama_panggilan: namaPanggilan,
         kelas,
-        jenis_kelamin: jenisKelamin,
         nama_wali: namaWali,
         kontak_wali: kontakWali,
         status: 'aktif',
-        status_inklusif: statusInklusif,
-        kategori_biaya: kategoriBiaya,
         catatan_khusus: catatan
       });
       targetNominals.push(targetTahunan);
@@ -292,13 +270,12 @@ async function processExcelFile(file: File) {
 
     if (payloads.length === 0) {
       isSuccess.value = false;
-      statusMsg.value = 'Tidak ditemukan kolom nama siswa yang valid (mis. "NAMA SISWA" atau "Nama Lengkap").';
+      statusMsg.value = 'Tidak ditemukan kolom "Nama Lengkap" yang valid pada file.';
       return;
     }
 
-    const insertedStudents = await studentStore.bulkAddStudents(payloads);
+    const insertedStudents = await studentStore.bulkAddStudents(payloads, replaceExisting.value);
 
-    // Create Iuran Tahunan Pos records if targets were provided
     const posPayloads: {
       siswa_id: string;
       nama_pos: string;
@@ -355,30 +332,13 @@ async function processExcelFile(file: File) {
 function downloadSampleTemplate() {
   const sampleData = [
     {
-      'NO': 1,
-      'NAMA SISWA': 'Fayyadh Rayyan Pratama',
-      'NISN': '0',
-      'NIS': '20260110',
-      'KELAS': 'Primary A',
-      'JENIS KELAMIN': 'L',
-      'NAMA ORANG TUA': 'Hendra Pratama',
-      'KONTAK WHATSAPP': '081234567890',
-      'STATUS INKLUSIF': 'Tidak',
-      'KATEGORI BIAYA': 'Reguler',
-      'TARGET IURAN TAHUNAN': 6000000
-    },
-    {
-      'NO': 2,
-      'NAMA SISWA': 'Khaira Sabrina Azzahra',
-      'NISN': '0',
-      'NIS': '20260111',
-      'KELAS': 'Calistung',
-      'JENIS KELAMIN': 'P',
-      'NAMA ORANG TUA': 'Dedi Mulyadi',
-      'KONTAK WHATSAPP': '085711223344',
-      'STATUS INKLUSIF': 'Tidak',
-      'KATEGORI BIAYA': 'Reguler',
-      'TARGET IURAN TAHUNAN': 5500000
+      'NIS': '',
+      'Nama Lengkap': 'Nama Lengkap Siswa',
+      'Nama Panggilan': 'Panggilan',
+      'Kelas': 'Primary A',
+      'Nama Wali': 'Nama Orang Tua / Wali',
+      'Kontak Wali': '081234567890',
+      'Target Iuran Tahunan': 6500000
     }
   ];
 

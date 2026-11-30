@@ -38,29 +38,37 @@ create table if not exists kindera_settings_sekolah (
 create table if not exists kindera_siswa (
   id uuid primary key default uuid_generate_v4(),
   nis text,
-  nisn text,
   nama_lengkap text not null,
   nama_panggilan text not null,
-  kelas text not null, -- 'Calistung', 'Montessori Class', 'Primary A', 'Primary B', 'Kelas 2'..'Kelas 6', dll
-  jenis_kelamin text, -- 'L' | 'P'
+  kelas text not null, -- 'Calistung', 'Montessori Class', 'Primary A', 'Primary B'
   foto_url text,
   nama_wali text,
   kontak_wali text,
   status text default 'aktif',
-  status_inklusif text default 'Tidak', -- 'Tidak' | 'Ya (GPK)'
-  kategori_biaya text default 'Reguler',
   catatan_khusus text,
   created_at timestamp with time zone default now()
 );
 
--- Migrasi aman jika tabel kindera_siswa sudah ada sebelumnya
+-- Migrasi aman jika constraint lama masih ada & pembersihan kelas non-TK / data contoh
 alter table kindera_siswa drop constraint if exists kindera_siswa_nis_key;
-alter table kindera_siswa add column if not exists nisn text;
-alter table kindera_siswa add column if not exists jenis_kelamin text;
-alter table kindera_siswa add column if not exists status_inklusif text default 'Tidak';
-alter table kindera_siswa add column if not exists kategori_biaya text default 'Reguler';
+alter table kindera_siswa drop column if exists nisn;
+alter table kindera_siswa drop column if exists jenis_kelamin;
+alter table kindera_siswa drop column if exists status_inklusif;
+alter table kindera_siswa drop column if exists kategori_biaya;
 
--- Indeks unik parsial untuk NIS (mengabaikan kosong atau '0' agar import CSV massal tanpa NIS tetap lancar)
+delete from kindera_siswa
+where kelas in ('Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5', 'Kelas 6')
+   or nis in ('20260101', '20260102', '20260103', '20260104', '20260105', '20260106')
+   or nama_lengkap in (
+     'Muhammad Rayyan Al-Fatih',
+     'Dimas Satria Wibowo',
+     'Aisyah Humaira Putri',
+     'Kenzo Arsha Virendra',
+     'Zahra Bilqis Maulida',
+     'Farhan Nur Hakim'
+   );
+
+-- Indeks unik parsial untuk NIS (mengabaikan kosong atau '0' agar siswa tanpa NIS tetap bisa diimpor massal)
 create unique index if not exists idx_kindera_siswa_nis_unique
   on kindera_siswa (nis)
   where nis is not null and nis <> '' and nis <> '0';

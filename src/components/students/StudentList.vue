@@ -78,22 +78,14 @@
                   {{ s.nama_lengkap }}
                 </h4>
                 <p class="text-[11px] text-slate-500 font-mono">
-                  NIS: {{ s.nis || '-' }}<span v-if="s.jenis_kelamin"> • {{ s.jenis_kelamin }}</span>
+                  NIS: {{ s.nis || '-' }}
                 </p>
               </div>
             </div>
 
-            <div class="flex flex-col items-end gap-1 shrink-0">
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold tracking-tight bg-slate-100 text-slate-700 border border-slate-200">
-                {{ s.kelas }}
-              </span>
-              <span 
-                v-if="s.status_inklusif && s.status_inklusif.toLowerCase().includes('ya')" 
-                class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
-              >
-                {{ s.status_inklusif }}
-              </span>
-            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold tracking-tight bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+              {{ s.kelas }}
+            </span>
           </div>
 
           <p v-if="s.catatan_khusus" class="mt-3 text-[11px] text-slate-600 line-clamp-2 italic bg-slate-50 p-2 rounded-lg border border-slate-100">
@@ -131,15 +123,26 @@
         <p class="text-xs text-slate-500 mb-4">Daftarkan peserta didik baru ke sistem Kindera</p>
 
         <form @submit.prevent="submitAddStudent" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-            <input 
-              v-model="newStudent.nama_lengkap" 
-              type="text" 
-              required
-              placeholder="Contoh: Muhammad Rayyan Al-Fatih"
-              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
-            />
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">NIS (Opsional)</label>
+              <input 
+                v-model="newStudent.nis" 
+                type="text" 
+                placeholder="2526 0010"
+                class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
+              />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+              <input 
+                v-model="newStudent.nama_lengkap" 
+                type="text" 
+                required
+                placeholder="Masukkan nama lengkap siswa"
+                class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
+              />
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -148,61 +151,35 @@
               <input 
                 v-model="newStudent.nama_panggilan" 
                 type="text" 
-                required
-                placeholder="Rayyan"
+                placeholder="Nama panggilan"
                 class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
               />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-              <input 
+              <select 
                 v-model="newStudent.kelas" 
-                list="kindera-kelas-list"
-                required
-                placeholder="Pilih atau ketik kelas..."
-                class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
-              />
-              <datalist id="kindera-kelas-list">
-                <option v-for="cls in studentStore.availableClasses" :key="cls" :value="cls" />
-              </datalist>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin</label>
-              <select 
-                v-model="newStudent.jenis_kelamin" 
                 class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
-                <option value="L">Laki-laki (L)</option>
-                <option value="P">Perempuan (P)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Status Inklusif</label>
-              <select 
-                v-model="newStudent.status_inklusif" 
-                class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              >
-                <option value="Tidak">Tidak</option>
-                <option value="Ya (GPK)">Ya (GPK)</option>
+                <option v-for="cls in studentStore.availableClasses" :key="cls" :value="cls">
+                  {{ cls }}
+                </option>
               </select>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Orang Tua / Wali</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Wali</label>
               <input 
                 v-model="newStudent.nama_wali" 
                 type="text" 
-                placeholder="dr. Hendra Pratama"
+                placeholder="Nama orang tua / wali"
                 class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp Wali</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kontak Wali</label>
               <input 
                 v-model="newStudent.kontak_wali" 
                 type="text" 
@@ -218,7 +195,7 @@
               v-model.number="targetTahunanAwal" 
               type="number" 
               step="500000"
-              placeholder="6000000"
+              placeholder="6500000"
               class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500" 
             />
           </div>
@@ -271,16 +248,15 @@ const isSubmitting = ref(false);
 const addError = ref('');
 
 const newStudent = ref({
+  nis: '',
   nama_lengkap: '',
   nama_panggilan: '',
   kelas: 'Primary A',
-  jenis_kelamin: 'L',
-  status_inklusif: 'Tidak',
   nama_wali: '',
   kontak_wali: ''
 });
 
-const targetTahunanAwal = ref(6000000);
+const targetTahunanAwal = ref(6500000);
 
 async function submitAddStudent() {
   if (!newStudent.value.nama_lengkap) return;
@@ -288,15 +264,11 @@ async function submitAddStudent() {
   isSubmitting.value = true;
 
   try {
-    const nis = `2026${String(Date.now()).slice(-4)}`;
     const created = await studentStore.addStudent({
-      nis,
+      nis: newStudent.value.nis.trim() || null,
       nama_lengkap: newStudent.value.nama_lengkap,
       nama_panggilan: newStudent.value.nama_panggilan || newStudent.value.nama_lengkap.split(' ')[0],
       kelas: newStudent.value.kelas,
-      jenis_kelamin: newStudent.value.jenis_kelamin,
-      status_inklusif: newStudent.value.status_inklusif,
-      kategori_biaya: 'Reguler',
       nama_wali: newStudent.value.nama_wali,
       kontak_wali: newStudent.value.kontak_wali,
       status: 'aktif'
@@ -324,11 +296,10 @@ async function submitAddStudent() {
 
     isAddModalOpen.value = false;
     newStudent.value = {
+      nis: '',
       nama_lengkap: '',
       nama_panggilan: '',
       kelas: 'Primary A',
-      jenis_kelamin: 'L',
-      status_inklusif: 'Tidak',
       nama_wali: '',
       kontak_wali: ''
     };
