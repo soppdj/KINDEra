@@ -32,10 +32,9 @@
             class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           >
             <option value="all">Semua Kelas</option>
-            <option value="Calistung">Calistung</option>
-            <option value="Montessori Class">Montessori Class</option>
-            <option value="Primary A">Primary A</option>
-            <option value="Primary B">Primary B</option>
+            <option v-for="cls in studentStore.availableClasses" :key="cls" :value="cls">
+              {{ cls }}
+            </option>
           </select>
         </div>
       </div>

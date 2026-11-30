@@ -37,17 +37,33 @@ create table if not exists kindera_settings_sekolah (
 -- 2. Data Siswa Aktif
 create table if not exists kindera_siswa (
   id uuid primary key default uuid_generate_v4(),
-  nis text unique,
+  nis text,
+  nisn text,
   nama_lengkap text not null,
   nama_panggilan text not null,
-  kelas text not null, -- 'Calistung', 'Montessori Class', 'Primary A', 'Primary B'
+  kelas text not null, -- 'Calistung', 'Montessori Class', 'Primary A', 'Primary B', 'Kelas 2'..'Kelas 6', dll
+  jenis_kelamin text, -- 'L' | 'P'
   foto_url text,
   nama_wali text,
   kontak_wali text,
   status text default 'aktif',
+  status_inklusif text default 'Tidak', -- 'Tidak' | 'Ya (GPK)'
+  kategori_biaya text default 'Reguler',
   catatan_khusus text,
   created_at timestamp with time zone default now()
 );
+
+-- Migrasi aman jika tabel kindera_siswa sudah ada sebelumnya
+alter table kindera_siswa drop constraint if exists kindera_siswa_nis_key;
+alter table kindera_siswa add column if not exists nisn text;
+alter table kindera_siswa add column if not exists jenis_kelamin text;
+alter table kindera_siswa add column if not exists status_inklusif text default 'Tidak';
+alter table kindera_siswa add column if not exists kategori_biaya text default 'Reguler';
+
+-- Indeks unik parsial untuk NIS (mengabaikan kosong atau '0' agar import CSV massal tanpa NIS tetap lancar)
+create unique index if not exists idx_kindera_siswa_nis_unique
+  on kindera_siswa (nis)
+  where nis is not null and nis <> '' and nis <> '0';
 
 -- Indeks pencarian instan nama panggilan / lengkap
 create index if not exists idx_kindera_siswa_trgm on kindera_siswa using gin (
@@ -156,21 +172,22 @@ alter table kindera_jurnal_harian enable row level security;
 alter table kindera_agenda enable row level security;
 alter table kindera_surat_keluar enable row level security;
 
+-- Kebijakan akses single-tenant PWA (diproteksi in-app PIN Lock; mendukung role anon & authenticated)
 drop policy if exists "Settings Access" on kindera_settings_sekolah;
-create policy "Settings Access" on kindera_settings_sekolah for all using (auth.uid() = user_id);
+create policy "Settings Access" on kindera_settings_sekolah for all using (true) with check (true);
 drop policy if exists "Siswa Access" on kindera_siswa;
-create policy "Siswa Access" on kindera_siswa for all using (auth.role() = 'authenticated');
+create policy "Siswa Access" on kindera_siswa for all using (true) with check (true);
 drop policy if exists "PPDB Access" on kindera_calon_siswa_ppdb;
-create policy "PPDB Access" on kindera_calon_siswa_ppdb for all using (auth.role() = 'authenticated');
+create policy "PPDB Access" on kindera_calon_siswa_ppdb for all using (true) with check (true);
 drop policy if exists "SPP Access" on kindera_iuran_bulanan;
-create policy "SPP Access" on kindera_iuran_bulanan for all using (auth.role() = 'authenticated');
+create policy "SPP Access" on kindera_iuran_bulanan for all using (true) with check (true);
 drop policy if exists "Iuran Pos Access" on kindera_iuran_tahunan_pos;
-create policy "Iuran Pos Access" on kindera_iuran_tahunan_pos for all using (auth.role() = 'authenticated');
+create policy "Iuran Pos Access" on kindera_iuran_tahunan_pos for all using (true) with check (true);
 drop policy if exists "Termin Access" on kindera_iuran_tahunan_termin;
-create policy "Termin Access" on kindera_iuran_tahunan_termin for all using (auth.role() = 'authenticated');
+create policy "Termin Access" on kindera_iuran_tahunan_termin for all using (true) with check (true);
 drop policy if exists "Jurnal Access" on kindera_jurnal_harian;
-create policy "Jurnal Access" on kindera_jurnal_harian for all using (auth.role() = 'authenticated');
+create policy "Jurnal Access" on kindera_jurnal_harian for all using (true) with check (true);
 drop policy if exists "Agenda Access" on kindera_agenda;
-create policy "Agenda Access" on kindera_agenda for all using (auth.role() = 'authenticated');
+create policy "Agenda Access" on kindera_agenda for all using (true) with check (true);
 drop policy if exists "Surat Keluar Access" on kindera_surat_keluar;
-create policy "Surat Keluar Access" on kindera_surat_keluar for all using (auth.role() = 'authenticated');
+create policy "Surat Keluar Access" on kindera_surat_keluar for all using (true) with check (true);

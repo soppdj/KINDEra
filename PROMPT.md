@@ -113,7 +113,7 @@ kindera/
 │   ├── main.ts
 │   └── vite-env.d.ts
 ├── supabase/
-│   └── schema.sql                # Skema DDL lengkap Supabase PostgreSQL, RLS, & Indexes
+│   └── schema_kindera.sql        # Skema DDL lengkap Supabase PostgreSQL (prefix kindera_), RLS, & Indexes
 ├── vercel.json
 ├── vite.config.ts
 ├── tailwind.config.js
@@ -125,7 +125,7 @@ kindera/
 
 ---
 
-## 4. SKEMA DATABASE POSTGRESQL SUPABASE (`supabase/schema.sql`)
+## 4. SKEMA DATABASE POSTGRESQL SUPABASE (`supabase/schema_kindera.sql`)
 ```sql
 -- Aktifkan ekstensi penting
 create extension if not exists "uuid-ossp";
@@ -140,7 +140,7 @@ values
 on conflict (id) do nothing;
 
 -- 1. Pengaturan Lembaga & Profil Kepala Sekolah (TANPA KOLOM NIP)
-create table if not exists settings_sekolah (
+create table if not exists kindera_settings_sekolah (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid references auth.users(id) on delete cascade unique,
   nama_sekolah text default 'TK Khoirur Rooziqiin Montessori',
@@ -157,34 +157,48 @@ create table if not exists settings_sekolah (
 );
 
 -- 2. Data Siswa Aktif
-create table if not exists siswa (
+create table if not exists kindera_siswa (
   id uuid primary key default uuid_generate_v4(),
-  nis text unique,
+  nis text,
+  nisn text,
   nama_lengkap text not null,
   nama_panggilan text not null,
-  kelas text not null, -- 'Calistung', 'Montessori Class', 'Primary A', 'Primary B'
+  kelas text not null,
+  jenis_kelamin text,
   foto_url text,
   nama_wali text,
   kontak_wali text,
   status text default 'aktif',
+  status_inklusif text default 'Tidak',
+  kategori_biaya text default 'Reguler',
   catatan_khusus text,
   created_at timestamp with time zone default now()
 );
 
+alter table kindera_siswa drop constraint if exists kindera_siswa_nis_key;
+alter table kindera_siswa add column if not exists nisn text;
+alter table kindera_siswa add column if not exists jenis_kelamin text;
+alter table kindera_siswa add column if not exists status_inklusif text default 'Tidak';
+alter table kindera_siswa add column if not exists kategori_biaya text default 'Reguler';
+
+create unique index if not exists idx_kindera_siswa_nis_unique
+  on kindera_siswa (nis)
+  where nis is not null and nis <> '' and nis <> '0';
+
 -- Indeks pencarian instan nama panggilan / lengkap
-create index if not exists idx_siswa_trgm on siswa using gin (
+create index if not exists idx_kindera_siswa_trgm on kindera_siswa using gin (
   nama_lengkap gin_trgm_ops, 
   nama_panggilan gin_trgm_ops
 );
 
 -- 3. PPDB & Target Calon Siswa Baru
-create table if not exists calon_siswa_ppdb (
+create table if not exists kindera_calon_siswa_ppdb (
   id uuid primary key default uuid_generate_v4(),
   tahun_ajaran text default '2026/2027',
   nama_calon text not null,
   nama_panggilan text,
   kontak_ortu text,
-  status_tahap text default 'inquiry', -- 'inquiry', 'formulir', 'observasi', 'diterima', 'daftar_ulang'
+  status_tahap text default 'inquiry',
   nominal_biaya_masuk numeric(12,2) default 0,
   nominal_terbayar numeric(12,2) default 0,
   catatan_observasi text,
@@ -192,31 +206,31 @@ create table if not exists calon_siswa_ppdb (
 );
 
 -- 4. Iuran Bulanan (SPP)
-create table if not exists iuran_bulanan (
+create table if not exists kindera_iuran_bulanan (
   id uuid primary key default uuid_generate_v4(),
-  siswa_id uuid references siswa(id) on delete cascade not null,
+  siswa_id uuid references kindera_siswa(id) on delete cascade not null,
   bulan text not null,
   tahun int not null,
   nominal numeric(12,2) not null,
   status text default 'lunas',
   bukti_bayar_url text,
-  metode_input text default 'web', -- 'web' | 'telegram'
+  metode_input text default 'web',
   created_at timestamp with time zone default now()
 );
 
 -- 5. Iuran Tahunan & Termin (Parent-Child)
-create table if not exists iuran_tahunan_pos (
+create table if not exists kindera_iuran_tahunan_pos (
   id uuid primary key default uuid_generate_v4(),
-  siswa_id uuid references siswa(id) on delete cascade not null,
+  siswa_id uuid references kindera_siswa(id) on delete cascade not null,
   nama_pos text default 'DSP & Sarana Montessori',
   tahun_ajaran text default '2026/2027',
   target_nominal numeric(12,2) not null,
   created_at timestamp with time zone default now()
 );
 
-create table if not exists iuran_tahunan_termin (
+create table if not exists kindera_iuran_tahunan_termin (
   id uuid primary key default uuid_generate_v4(),
-  pos_id uuid references iuran_tahunan_pos(id) on delete cascade not null,
+  pos_id uuid references kindera_iuran_tahunan_pos(id) on delete cascade not null,
   termin_ke int not null,
   nominal numeric(12,2) not null,
   tanggal_bayar date default current_date,
@@ -226,11 +240,11 @@ create table if not exists iuran_tahunan_termin (
 );
 
 -- 6. Jurnal Harian & Supervisi Kepala Sekolah
-create table if not exists jurnal_harian (
+create table if not exists kindera_jurnal_harian (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid references auth.users(id) on delete cascade,
   tanggal date default current_date,
-  kategori text not null, -- 'Manajerial', 'Supervisi Guru / Montessori', 'Kesiswaan', 'Sarpras & APE'
+  kategori text not null,
   temuan_lapangan text not null,
   keputusan_tindakan text not null,
   tindak_lanjut_besok text,
@@ -238,27 +252,27 @@ create table if not exists jurnal_harian (
 );
 
 -- 7. Agenda Kegiatan Kepala Sekolah
-create table if not exists agenda (
+create table if not exists kindera_agenda (
   id uuid primary key default uuid_generate_v4(),
   user_id uuid references auth.users(id) on delete cascade,
   judul text not null,
   tanggal date default current_date,
   waktu text,
   lokasi text,
-  kategori text default 'Supervisi', -- 'Supervisi', 'Rapat', 'Parenting', 'Yayasan', 'Dinas'
+  kategori text default 'Supervisi',
   keterangan text,
-  status text default 'Terjadwal', -- 'Terjadwal', 'Selesai', 'Dibatalkan'
+  status text default 'Terjadwal',
   file_url text,
   file_nama text,
   created_at timestamp with time zone default now()
 );
 
 -- 8. Arsip Surat Otomatis Eksekutif
-create table if not exists surat_keluar (
+create table if not exists kindera_surat_keluar (
   id uuid primary key default uuid_generate_v4(),
   nomor_surat text not null unique,
-  jenis_surat text not null, -- 'keterangan_aktif', 'tagihan_spp', 'undangan_wali'
-  siswa_id uuid references siswa(id) on delete set null,
+  jenis_surat text not null,
+  siswa_id uuid references kindera_siswa(id) on delete set null,
   tanggal_surat date default current_date,
   perihal text not null,
   tujuan text not null,
@@ -268,25 +282,34 @@ create table if not exists surat_keluar (
 );
 
 -- 9. Penegakan Row-Level Security (RLS)
-alter table settings_sekolah enable row level security;
-alter table siswa enable row level security;
-alter table calon_siswa_ppdb enable row level security;
-alter table iuran_bulanan enable row level security;
-alter table iuran_tahunan_pos enable row level security;
-alter table iuran_tahunan_termin enable row level security;
-alter table jurnal_harian enable row level security;
-alter table agenda enable row level security;
-alter table surat_keluar enable row level security;
+alter table kindera_settings_sekolah enable row level security;
+alter table kindera_siswa enable row level security;
+alter table kindera_calon_siswa_ppdb enable row level security;
+alter table kindera_iuran_bulanan enable row level security;
+alter table kindera_iuran_tahunan_pos enable row level security;
+alter table kindera_iuran_tahunan_termin enable row level security;
+alter table kindera_jurnal_harian enable row level security;
+alter table kindera_agenda enable row level security;
+alter table kindera_surat_keluar enable row level security;
 
-create policy "Settings Access" on settings_sekolah for all using (auth.uid() = user_id);
-create policy "Siswa Access" on siswa for all using (auth.role() = 'authenticated');
-create policy "PPDB Access" on calon_siswa_ppdb for all using (auth.role() = 'authenticated');
-create policy "SPP Access" on iuran_bulanan for all using (auth.role() = 'authenticated');
-create policy "Iuran Pos Access" on iuran_tahunan_pos for all using (auth.role() = 'authenticated');
-create policy "Termin Access" on iuran_tahunan_termin for all using (auth.role() = 'authenticated');
-create policy "Jurnal Access" on jurnal_harian for all using (auth.role() = 'authenticated');
-create policy "Agenda Access" on agenda for all using (auth.role() = 'authenticated');
-create policy "Surat Keluar Access" on surat_keluar for all using (auth.role() = 'authenticated');
+drop policy if exists "Settings Access" on kindera_settings_sekolah;
+create policy "Settings Access" on kindera_settings_sekolah for all using (true) with check (true);
+drop policy if exists "Siswa Access" on kindera_siswa;
+create policy "Siswa Access" on kindera_siswa for all using (true) with check (true);
+drop policy if exists "PPDB Access" on kindera_calon_siswa_ppdb;
+create policy "PPDB Access" on kindera_calon_siswa_ppdb for all using (true) with check (true);
+drop policy if exists "SPP Access" on kindera_iuran_bulanan;
+create policy "SPP Access" on kindera_iuran_bulanan for all using (true) with check (true);
+drop policy if exists "Iuran Pos Access" on kindera_iuran_tahunan_pos;
+create policy "Iuran Pos Access" on kindera_iuran_tahunan_pos for all using (true) with check (true);
+drop policy if exists "Termin Access" on kindera_iuran_tahunan_termin;
+create policy "Termin Access" on kindera_iuran_tahunan_termin for all using (true) with check (true);
+drop policy if exists "Jurnal Access" on kindera_jurnal_harian;
+create policy "Jurnal Access" on kindera_jurnal_harian for all using (true) with check (true);
+drop policy if exists "Agenda Access" on kindera_agenda;
+create policy "Agenda Access" on kindera_agenda for all using (true) with check (true);
+drop policy if exists "Surat Keluar Access" on kindera_surat_keluar;
+create policy "Surat Keluar Access" on kindera_surat_keluar for all using (true) with check (true);
 ```
 
 ---

@@ -25,12 +25,14 @@
         <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-2">
           <p class="font-semibold text-slate-800">Format kolom spreadsheet yang terbaca otomatis:</p>
           <div class="flex flex-wrap gap-1 font-mono text-[10px]">
-            <span class="px-1.5 py-0.5 bg-white border rounded">NIS</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Lengkap</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Panggilan</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">NIS / NISN</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Siswa / Nama Lengkap</span>
             <span class="px-1.5 py-0.5 bg-white border rounded">Kelas</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Wali</span>
-            <span class="px-1.5 py-0.5 bg-white border rounded">Kontak Wali</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Jenis Kelamin</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Nama Orang Tua / Wali</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Kontak WhatsApp</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Status Inklusif</span>
+            <span class="px-1.5 py-0.5 bg-white border rounded">Kategori Biaya</span>
             <span class="px-1.5 py-0.5 bg-white border rounded">Target Iuran Tahunan</span>
           </div>
           <button 
@@ -49,6 +51,7 @@
           @drop.prevent="handleDrop"
           class="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors"
           :class="[
+            isImporting ? 'opacity-60 pointer-events-none border-emerald-400 bg-emerald-50/30' :
             isDragging ? 'border-emerald-500 bg-emerald-50/50' : 'border-slate-300 hover:border-slate-400 bg-slate-50/30'
           ]"
           @click="triggerFileInput"
@@ -61,12 +64,14 @@
             @change="handleFileChange" 
           />
           <FileSpreadsheet class="w-10 h-10 mx-auto text-emerald-600 mb-2" />
-          <p class="text-xs font-bold text-slate-800">Tarik dan letakkan berkas Excel / CSV di sini</p>
+          <p class="text-xs font-bold text-slate-800">
+            {{ isImporting ? 'Sedang mengimpor data siswa...' : 'Tarik dan letakkan berkas Excel / CSV di sini' }}
+          </p>
           <p class="text-[11px] text-slate-400 mt-1">atau klik untuk memilih file dari komputer</p>
         </div>
 
         <!-- Processing status -->
-        <div v-if="statusMsg" class="p-3 rounded-lg text-xs" :class="isSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
+        <div v-if="statusMsg" class="p-3 rounded-lg text-xs whitespace-pre-line" :class="isSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
           {{ statusMsg }}
         </div>
       </div>
@@ -90,7 +95,7 @@ import { ref, computed } from 'vue';
 import * as XLSX from 'xlsx';
 import { X, Download, FileSpreadsheet } from 'lucide-vue-next';
 import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
-import { useStudentStore } from '@/stores/studentStore';
+import { useStudentStore, type NewSiswaPayload } from '@/stores/studentStore';
 import { useFinanceStore } from '@/stores/financeStore';
 
 const props = defineProps<{
@@ -111,6 +116,7 @@ const isOpen = computed({
 });
 
 const isDragging = ref(false);
+const isImporting = ref(false);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const statusMsg = ref('');
 const isSuccess = ref(true);
@@ -121,6 +127,7 @@ function close() {
 }
 
 function triggerFileInput() {
+  if (isImporting.value) return;
   fileInputRef.value?.click();
 }
 
@@ -134,123 +141,244 @@ function handleFileChange(e: Event) {
   const target = e.target as HTMLInputElement;
   const file = target.files?.[0];
   if (file) processExcelFile(file);
+  target.value = '';
+}
+
+/** Normalize spreadsheet row keys to trimmed lowercase single-spaced keys. */
+function normalizeRow(rawRow: Record<string, any>): Record<string, any> {
+  const normalized: Record<string, any> = {};
+  for (const [key, value] of Object.entries(rawRow)) {
+    const cleanKey = key.trim().toLowerCase().replace(/[_\s]+/g, ' ');
+    normalized[cleanKey] = value;
+  }
+  return normalized;
+}
+
+/** Pick the first non-empty field matching candidate column aliases. */
+function pickField(row: Record<string, any>, aliases: string[]): string {
+  for (const alias of aliases) {
+    const val = row[alias];
+    if (val !== undefined && val !== null && String(val).trim() !== '') {
+      return String(val).trim();
+    }
+  }
+  return '';
+}
+
+function cleanZeroOrEmpty(val: string): string {
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === '0' || trimmed === '-') return '';
+  return trimmed;
+}
+
+function deriveNickname(fullName: string, explicitNick: string): string {
+  if (explicitNick) return explicitNick;
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length > 1 && /^(muhammad|mohammad|muh|ahmad)$/i.test(parts[0])) {
+    return parts[1];
+  }
+  return parts[0] || fullName;
+}
+
+async function readSpreadsheetRows(file: File): Promise<Record<string, any>[]> {
+  const isCsv = file.name.toLowerCase().endsWith('.csv');
+  let workbook: XLSX.WorkBook;
+
+  if (isCsv) {
+    let text = await file.text();
+    // Strip UTF-8 BOM if present
+    text = text.replace(/^\uFEFF/, '');
+    const firstLine = text.split(/\r?\n/)[0] || '';
+    const delimiter = firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',';
+    workbook = XLSX.read(text, { type: 'string', FS: delimiter, raw: true });
+  } else {
+    const data = await file.arrayBuffer();
+    workbook = XLSX.read(data, { type: 'array' });
+  }
+
+  const sheetName = workbook.SheetNames[0];
+  if (!sheetName) return [];
+  return XLSX.utils.sheet_to_json<Record<string, any>>(workbook.Sheets[sheetName], { defval: '' });
 }
 
 async function processExcelFile(file: File) {
-  try {
-    statusMsg.value = 'Membaca dan memproses spreadsheet...';
-    const data = await file.arrayBuffer();
-    const workbook = XLSX.read(data);
-    const sheetName = workbook.SheetNames[0];
-    const rows: any[] = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+  isImporting.value = true;
+  isSuccess.value = true;
+  statusMsg.value = 'Membaca dan memproses spreadsheet...';
 
-    if (!rows || rows.length === 0) {
+  try {
+    const rawRows = await readSpreadsheetRows(file);
+
+    if (!rawRows || rawRows.length === 0) {
       isSuccess.value = false;
-      statusMsg.value = 'File spreadsheet kosong atau tidak valid.';
+      statusMsg.value = 'File spreadsheet kosong atau tidak memiliki baris data.';
       return;
     }
 
-    let importedCount = 0;
+    const usedNis = new Set(
+      studentStore.students.map(s => (s.nis || '').trim()).filter(n => n && n !== '0')
+    );
 
-    for (const row of rows) {
-      const namaLengkap = row['Nama Lengkap'] || row['nama_lengkap'];
+    const payloads: NewSiswaPayload[] = [];
+    const targetNominals: number[] = [];
+
+    for (const rawRow of rawRows) {
+      const row = normalizeRow(rawRow);
+      const namaLengkap = pickField(row, [
+        'nama lengkap',
+        'nama siswa',
+        'nama murid',
+        'nama',
+        'student name'
+      ]);
       if (!namaLengkap) continue;
 
-      const nis = String(row['NIS'] || row['nis'] || `2026${String(Date.now()).slice(-4)}`);
-      const namaPanggilan = row['Nama Panggilan'] || row['nama_panggilan'] || namaLengkap.split(' ')[0];
-      const kelas = row['Kelas'] || row['kelas'] || 'Primary A';
-      const namaWali = row['Nama Wali'] || row['nama_wali'] || '';
-      const kontakWali = String(row['Kontak Wali'] || row['kontak_wali'] || '');
-      const targetTahunan = parseFloat(row['Target Iuran Tahunan'] || row['target_iuran_tahunan'] || '0');
-
-      if (!isDemoMode) {
-        console.log('Starting Supabase bulk import...');
-        const tableName = getTableName('siswa');
-        const posTableName = getTableName('iuran_tahunan_pos');
-        
-        const { data: siswaData, error: errSiswa } = await supabase.from(tableName).insert({
-          nis: nis,
-          nama_lengkap: namaLengkap,
-          nama_panggilan: namaPanggilan,
-          kelas: kelas,
-          nama_wali: namaWali,
-          kontak_wali: kontakWali
-        }).select('id').single();
-
-        if (errSiswa) {
-          console.error(`Error inserting student to ${tableName}:`, errSiswa);
-          throw new Error(`Gagal insert siswa ${namaLengkap}: ${errSiswa.message}`);
-        }
-
-        if (siswaData && targetTahunan > 0) {
-          const { error: errPos } = await supabase.from(posTableName).insert({
-            siswa_id: siswaData.id,
-            nama_pos: 'DSP & Sarana Montessori',
-            tahun_ajaran: '2026/2027',
-            target_nominal: targetTahunan
-          });
-          if (errPos) console.error(`Error inserting pos to ${posTableName}:`, errPos);
-        }
-      } else {
-        // Demo store fallback
-        const newId = 's-' + Date.now() + Math.random().toString(36).substring(2, 6);
-        studentStore.students.push({
-          id: newId,
-          nis,
-          nama_lengkap: namaLengkap,
-          nama_panggilan: namaPanggilan,
-          kelas,
-          nama_wali: namaWali,
-          kontak_wali: kontakWali,
-          status: 'aktif'
-        });
-
-        if (targetTahunan > 0) {
-          financeStore.posList.push({
-            id: 'pos-' + Date.now(),
-            siswa_id: newId,
-            nama_pos: 'DSP & Sarana Montessori',
-            tahun_ajaran: '2026/2027',
-            target_nominal: targetTahunan
-          });
-        }
+      const rawNis = cleanZeroOrEmpty(pickField(row, ['nis', 'no induk', 'nomor induk']));
+      let nisValue: string | null = null;
+      if (rawNis && !usedNis.has(rawNis)) {
+        nisValue = rawNis;
+        usedNis.add(rawNis);
       }
 
-      importedCount++;
+      const rawNisn = cleanZeroOrEmpty(pickField(row, ['nisn']));
+      const explicitNick = pickField(row, ['nama panggilan', 'panggilan', 'nickname']);
+      const namaPanggilan = deriveNickname(namaLengkap, explicitNick);
+      const kelas = pickField(row, ['kelas', 'class', 'rombel']) || 'Primary A';
+      const jenisKelamin = pickField(row, ['jenis kelamin', 'jk', 'gender', 'l/p']);
+      const namaWali = cleanZeroOrEmpty(pickField(row, [
+        'nama wali',
+        'nama orang tua',
+        'orang tua',
+        'wali murid',
+        'wali'
+      ]));
+      const kontakWali = cleanZeroOrEmpty(pickField(row, [
+        'kontak wali',
+        'kontak whatsapp',
+        'whatsapp',
+        'no wa',
+        'no hp',
+        'telepon',
+        'kontak'
+      ]));
+      const statusInklusif = pickField(row, ['status inklusif', 'inklusif']) || 'Tidak';
+      const kategoriBiaya = pickField(row, ['kategori biaya', 'kategori']) || 'Reguler';
+      const catatan = pickField(row, ['catatan khusus', 'catatan', 'keterangan']);
+
+      const targetStr = pickField(row, [
+        'target iuran tahunan',
+        'target tahunan',
+        'iuran tahunan',
+        'dsp'
+      ]).replace(/[^0-9.]/g, '');
+      const targetTahunan = targetStr ? parseFloat(targetStr) : 0;
+
+      payloads.push({
+        nis: nisValue,
+        nisn: rawNisn || null,
+        nama_lengkap: namaLengkap,
+        nama_panggilan: namaPanggilan,
+        kelas,
+        jenis_kelamin: jenisKelamin,
+        nama_wali: namaWali,
+        kontak_wali: kontakWali,
+        status: 'aktif',
+        status_inklusif: statusInklusif,
+        kategori_biaya: kategoriBiaya,
+        catatan_khusus: catatan
+      });
+      targetNominals.push(targetTahunan);
     }
 
-    // Refresh stores
-    await studentStore.loadStudents();
+    if (payloads.length === 0) {
+      isSuccess.value = false;
+      statusMsg.value = 'Tidak ditemukan kolom nama siswa yang valid (mis. "NAMA SISWA" atau "Nama Lengkap").';
+      return;
+    }
+
+    const insertedStudents = await studentStore.bulkAddStudents(payloads);
+
+    // Create Iuran Tahunan Pos records if targets were provided
+    const posPayloads: {
+      siswa_id: string;
+      nama_pos: string;
+      tahun_ajaran: string;
+      target_nominal: number;
+    }[] = [];
+
+    insertedStudents.forEach((student, idx) => {
+      const target = targetNominals[idx] || 0;
+      if (student?.id && target > 0) {
+        posPayloads.push({
+          siswa_id: student.id,
+          nama_pos: 'DSP & Sarana Montessori',
+          tahun_ajaran: '2026/2027',
+          target_nominal: target
+        });
+      }
+    });
+
+    if (posPayloads.length > 0) {
+      if (!isDemoMode) {
+        const { error: errPos } = await supabase
+          .from(getTableName('iuran_tahunan_pos'))
+          .insert(posPayloads);
+        if (errPos) console.warn('Gagal membuat pos iuran tahunan:', errPos.message);
+      } else {
+        posPayloads.forEach((pos, idx) => {
+          financeStore.posList.push({
+            ...pos,
+            id: `pos-${Date.now()}-${idx}`
+          });
+        });
+      }
+    }
+
     await financeStore.loadFinanceData();
 
     isSuccess.value = true;
-    statusMsg.value = `Berhasil mengimpor ${importedCount} siswa ke dalam sistem Kindera!`;
+    statusMsg.value = `Berhasil mengimpor ${insertedStudents.length} siswa ke dalam sistem Kindera!`;
     emit('import-completed');
   } catch (err: any) {
     isSuccess.value = false;
-    statusMsg.value = `Gagal memproses file: ${err.message}`;
+    const rawMsg = String(err?.message || 'Terjadi kesalahan.');
+    if (rawMsg.toLowerCase().includes('row-level security') || rawMsg.includes('42501')) {
+      statusMsg.value = `Gagal menyimpan ke Supabase (Kebijakan RLS memblokir akses).\nPastikan Anda sudah menjalankan script terbaru pada supabase/schema_kindera.sql di SQL Editor Supabase.`;
+    } else {
+      statusMsg.value = `Gagal memproses file: ${rawMsg}`;
+    }
+  } finally {
+    isImporting.value = false;
   }
 }
 
 function downloadSampleTemplate() {
   const sampleData = [
     {
+      'NO': 1,
+      'NAMA SISWA': 'Fayyadh Rayyan Pratama',
+      'NISN': '0',
       'NIS': '20260110',
-      'Nama Lengkap': 'Fayyadh Rayyan Pratama',
-      'Nama Panggilan': 'Fayyadh',
-      'Kelas': 'Primary A',
-      'Nama Wali': 'Hendra Pratama',
-      'Kontak Wali': '081234567890',
-      'Target Iuran Tahunan': 6000000
+      'KELAS': 'Primary A',
+      'JENIS KELAMIN': 'L',
+      'NAMA ORANG TUA': 'Hendra Pratama',
+      'KONTAK WHATSAPP': '081234567890',
+      'STATUS INKLUSIF': 'Tidak',
+      'KATEGORI BIAYA': 'Reguler',
+      'TARGET IURAN TAHUNAN': 6000000
     },
     {
+      'NO': 2,
+      'NAMA SISWA': 'Khaira Sabrina Azzahra',
+      'NISN': '0',
       'NIS': '20260111',
-      'Nama Lengkap': 'Khaira Sabrina Azzahra',
-      'Nama Panggilan': 'Khaira',
-      'Kelas': 'Calistung',
-      'Nama Wali': 'Dedi Mulyadi',
-      'Kontak Wali': '085711223344',
-      'Target Iuran Tahunan': 5500000
+      'KELAS': 'Calistung',
+      'JENIS KELAMIN': 'P',
+      'NAMA ORANG TUA': 'Dedi Mulyadi',
+      'KONTAK WHATSAPP': '085711223344',
+      'STATUS INKLUSIF': 'Tidak',
+      'KATEGORI BIAYA': 'Reguler',
+      'TARGET IURAN TAHUNAN': 5500000
     }
   ];
 
