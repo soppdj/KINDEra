@@ -188,7 +188,7 @@ export const useStudentStore = defineStore('student', () => {
       const { error } = await supabase
         .from(getTableName('siswa'))
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000');
+        .not('id', 'is', null);
       if (error) {
         throw new Error(error.message);
       }
@@ -196,7 +196,7 @@ export const useStudentStore = defineStore('student', () => {
     students.value = [];
     selectedStudent.value = null;
     isDrawerOpen.value = false;
-    saveToCache();
+    localStorage.removeItem('kindera_students');
   }
 
   /** Bulk insert students in batches to Supabase or local store. */

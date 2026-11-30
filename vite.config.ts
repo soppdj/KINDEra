@@ -9,6 +9,11 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true
+      },
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'default-avatar.png', 'default-logo.png'],
       manifest: {
         name: 'KINDEra: Kendali Sekolah Tersistem',

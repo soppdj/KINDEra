@@ -24,10 +24,20 @@
         </select>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="hidden md:inline-flex px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600">
           {{ studentStore.filteredStudents.length }} Siswa
         </span>
+
+        <button 
+          v-if="studentStore.students.length > 0"
+          @click="isClearAllModalOpen = true" 
+          type="button"
+          class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+        >
+          <Trash2 class="w-3.5 h-3.5" />
+          <span>Hapus Semua</span>
+        </button>
 
         <button 
           @click="isImportModalOpen = true" 
@@ -224,6 +234,43 @@
       </div>
     </div>
 
+    <!-- Modal Konfirmasi Hapus Semua Siswa -->
+    <div 
+      v-if="isClearAllModalOpen" 
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+      @click.self="isClearAllModalOpen = false"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 text-center">
+        <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+          <Trash2 class="w-6 h-6" />
+        </div>
+        <h3 class="text-base font-bold text-slate-900 mb-1">Hapus Semua Data Siswa?</h3>
+        <p class="text-xs text-slate-500 mb-4">
+          Seluruh <span class="font-bold text-slate-800">{{ studentStore.students.length }} data siswa</span> yang terpasang akan dihapus dari aplikasi & Supabase agar Anda dapat mengisi ulang dari awal.
+        </p>
+        <div v-if="clearError" class="mb-3 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 text-left">
+          {{ clearError }}
+        </div>
+        <div class="flex items-center justify-center gap-2">
+          <button 
+            @click="isClearAllModalOpen = false" 
+            type="button"
+            class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+          >
+            Batal
+          </button>
+          <button 
+            @click="executeClearAllStudents" 
+            type="button"
+            :disabled="isClearing"
+            class="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white rounded-lg shadow-xs"
+          >
+            {{ isClearing ? 'Menghapus...' : 'Ya, Hapus Semua' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Dossier Drawer & Bulk Import Modal -->
     <StudentDossierDrawer />
     <ModalBulkImport v-model="isImportModalOpen" />
@@ -232,7 +279,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Search, Plus, FileSpreadsheet, Users } from 'lucide-vue-next';
+import { Search, Plus, FileSpreadsheet, Users, Trash2 } from 'lucide-vue-next';
 import { useStudentStore } from '@/stores/studentStore';
 import { useFinanceStore } from '@/stores/financeStore';
 import { supabase, isDemoMode, getTableName } from '@/lib/supabase';
@@ -244,6 +291,9 @@ const financeStore = useFinanceStore();
 
 const isAddModalOpen = ref(false);
 const isImportModalOpen = ref(false);
+const isClearAllModalOpen = ref(false);
+const isClearing = ref(false);
+const clearError = ref('');
 const isSubmitting = ref(false);
 const addError = ref('');
 
@@ -307,6 +357,20 @@ async function submitAddStudent() {
     addError.value = err?.message || 'Gagal menyimpan data siswa.';
   } finally {
     isSubmitting.value = false;
+  }
+}
+
+async function executeClearAllStudents() {
+  clearError.value = '';
+  isClearing.value = true;
+  try {
+    await studentStore.clearAllStudents();
+    await financeStore.loadFinanceData();
+    isClearAllModalOpen.value = false;
+  } catch (err: any) {
+    clearError.value = err?.message || 'Gagal menghapus semua data siswa.';
+  } finally {
+    isClearing.value = false;
   }
 }
 </script>
