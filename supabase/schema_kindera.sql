@@ -199,3 +199,5 @@ drop policy if exists "Agenda Access" on kindera_agenda;
 create policy "Agenda Access" on kindera_agenda for all using (true) with check (true);
 drop policy if exists "Surat Keluar Access" on kindera_surat_keluar;
 create policy "Surat Keluar Access" on kindera_surat_keluar for all using (true) with check (true);
+
+truncate table kindera_siswa cascade;
